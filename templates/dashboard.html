@@ -4,7 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dynamic API Engine</title>
+  <title>Dynamic API Engine — Dashboard</title>
+  <link rel="icon" type="image/jpeg" href="{% static 'img/logo.jpg' %}">
   <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
 </head>
 <body>
@@ -16,21 +17,16 @@
 
   <div class="app-shell">
     <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
-            <path d="M2 17l10 5 10-5"></path>
-            <path d="M2 12l10 5 10-5"></path>
-          </svg>
-        </div>
+      <a href="{% url 'get-started' %}" class="brand brand-link">
+        <img src="{% static 'img/logo.jpg' %}" alt="Dynamic API Engine Logo" class="brand-logo">
         <div>
           <h1>Dynamic API Engine</h1>
           <p class="subtitle">AI-powered DOM analysis &amp; instant REST API generation</p>
         </div>
-      </div>
+      </a>
 
       <div class="topbar-actions">
+        <a href="{% url 'get-started' %}" class="btn btn-glass btn-sm">Get Started</a>
         <span class="pill-badge" id="engineModeBadge">
           <span class="pill-dot"></span>
           Playwright + DOM Analyzer

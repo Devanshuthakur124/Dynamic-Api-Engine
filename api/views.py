@@ -16,6 +16,11 @@ from .serializers import (
 )
 
 
+def get_started_view(request):
+    """Render the Dynamic API Engine Get Started landing page."""
+    return render(request, 'get_started.html')
+
+
 def dashboard_view(request):
     """Render the interactive Dynamic API Engine dashboard."""
     return render(request, 'dashboard.html')

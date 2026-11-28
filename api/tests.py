@@ -32,11 +32,18 @@ class DynamicAPIEngineTests(TestCase):
     def setUp(self):
         self.client = APIClient()
 
-    def test_dashboard_renders(self):
-        resp = self.client.get('/')
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, 'Dynamic API Engine')
-        self.assertContains(resp, 'glass-card')
+    def test_get_started_and_dashboard_render(self):
+        home_resp = self.client.get('/')
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertContains(home_resp, 'Dynamic API Engine')
+        self.assertContains(home_resp, 'hero-workflow.jpg')
+        self.assertContains(home_resp, 'logo.jpg')
+
+        dash_resp = self.client.get('/dashboard/')
+        self.assertEqual(dash_resp.status_code, 200)
+        self.assertContains(dash_resp, 'Dynamic API Engine')
+        self.assertContains(dash_resp, 'glass-card')
+        self.assertContains(dash_resp, 'logo.jpg')
 
     def test_ssrf_url_is_blocked_at_api_boundary(self):
         resp = self.client.post(

@@ -1,0 +1,145 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Get Started — Dynamic API Engine</title>
+  <link rel="icon" type="image/jpeg" href="{% static 'img/logo.jpg' %}">
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+  <link rel="stylesheet" href="{% static 'css/get_started.css' %}">
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <a href="{% url 'get-started' %}" class="brand brand-link">
+        <img src="{% static 'img/logo.jpg' %}" alt="Dynamic API Engine Logo" class="brand-logo">
+        <div>
+          <h1>Dynamic API Engine</h1>
+          <p class="subtitle">AI-powered DOM analysis &amp; instant REST API generation</p>
+        </div>
+      </a>
+
+      <div class="topbar-actions">
+        <a href="{% url 'dashboard' %}" class="btn btn-primary btn-sm">Open Dashboard →</a>
+        <button id="themeToggle" class="btn btn-glass btn-sm" type="button" aria-label="Toggle theme">
+          <span id="themeIcon">☀️</span>
+          <span id="themeLabel">Light</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="glass-card hero-card animate-in">
+      <div class="hero-content">
+        <span class="hero-eyebrow">Zero-Scraper Web Intelligence</span>
+        <h2 class="hero-title">Turn any public website into a live REST API in seconds.</h2>
+        <p class="hero-desc">
+          Submit a URL and let headless Playwright automation and semantic DOM inspection extract titles,
+          headings, paragraphs, links, images, tables, and metadata into a persistent JSON endpoint.
+        </p>
+        <div class="hero-actions">
+          <a href="{% url 'dashboard' %}" class="btn btn-primary">Launch Extraction Dashboard →</a>
+          <a href="#how-it-works" class="btn btn-glass">How It Works</a>
+        </div>
+      </div>
+
+      <div class="hero-media">
+        <div class="hero-image-frame">
+          <img
+            src="{% static 'img/hero-workflow.jpg' %}"
+            alt="Dynamic API Engine workflow: Website URL to structured JSON REST API"
+            class="hero-image"
+          >
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-Step Workflow -->
+    <section id="how-it-works" class="steps-grid">
+      <article class="glass-card step-card animate-in">
+        <span class="step-num">01</span>
+        <h3>Validate &amp; Protect</h3>
+        <p class="muted">
+          URLs are normalized and checked against SSRF rules, private network blocks, and
+          <code>robots.txt</code> policies before any browser session starts.
+        </p>
+      </article>
+
+      <article class="glass-card step-card animate-in">
+        <span class="step-num">02</span>
+        <h3>Navigate &amp; Analyze DOM</h3>
+        <p class="muted">
+          Headless Chromium renders dynamic JavaScript content while BeautifulSoup parses headings,
+          paragraphs, links, images, tables, and OpenGraph/JSON-LD metadata.
+        </p>
+      </article>
+
+      <article class="glass-card step-card animate-in">
+        <span class="step-num">03</span>
+        <h3>Expose Dynamic API</h3>
+        <p class="muted">
+          Extracted JSON is stored in SQLite with a unique UUID and immediately served at
+          <code>GET /api/extractions/{id}/</code> without re-scraping.
+        </p>
+      </article>
+    </section>
+
+    <!-- API Quick Reference -->
+    <section class="glass-card api-ref-card animate-in">
+      <div class="card-header">
+        <h2>REST API Endpoints</h2>
+        <a href="{% url 'dashboard' %}" class="btn btn-glass btn-sm">Try in Dashboard</a>
+      </div>
+      <div class="api-grid">
+        <div class="api-row">
+          <span class="method-pill method-post">POST</span>
+          <code>/api/extract/</code>
+          <span class="muted">Submit a public URL for extraction</span>
+        </div>
+        <div class="api-row">
+          <span class="method-pill method-get">GET</span>
+          <code>/api/extractions/</code>
+          <span class="muted">List extraction history</span>
+        </div>
+        <div class="api-row">
+          <span class="method-pill method-get">GET</span>
+          <code>/api/extractions/{id}/</code>
+          <span class="muted">Retrieve extracted JSON payload</span>
+        </div>
+        <div class="api-row">
+          <span class="method-pill method-del">DELETE</span>
+          <code>/api/extractions/{id}/</code>
+          <span class="muted">Delete an extraction record</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const htmlEl = document.documentElement;
+      const toggle = document.getElementById('themeToggle');
+      const icon = document.getElementById('themeIcon');
+      const label = document.getElementById('themeLabel');
+
+      function applyTheme(theme) {
+        htmlEl.setAttribute('data-theme', theme);
+        localStorage.setItem('dae_theme', theme);
+        icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+        label.textContent = theme === 'dark' ? 'Light' : 'Dark';
+      }
+
+      applyTheme(localStorage.getItem('dae_theme') || 'dark');
+      toggle.addEventListener('click', () => {
+        applyTheme(htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
+    })();
+  </script>
+</body>
+</html>
