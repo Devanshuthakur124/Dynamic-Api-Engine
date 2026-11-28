@@ -1,0 +1,172 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dynamic API Engine</title>
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+</head>
+<body>
+  <!-- Subtle ambient glass backdrop -->
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+            <path d="M2 17l10 5 10-5"></path>
+            <path d="M2 12l10 5 10-5"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Dynamic API Engine</h1>
+          <p class="subtitle">AI-powered DOM analysis &amp; instant REST API generation</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="pill-badge" id="engineModeBadge">
+          <span class="pill-dot"></span>
+          Playwright + DOM Analyzer
+        </span>
+        <button id="themeToggle" class="btn btn-glass btn-icon" type="button" aria-label="Toggle theme">
+          <span id="themeIcon">☀️</span>
+          <span id="themeLabel">Light</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <section class="workspace-col">
+        <!-- URL Input Card -->
+        <div class="glass-card input-card animate-in">
+          <form id="extractForm" class="extract-form" novalidate>
+            <div class="input-header">
+              <label for="urlInput" class="field-label">Website URL</label>
+              <div class="quick-examples">
+                <button type="button" class="chip" data-url="https://example.com">example.com</button>
+                <button type="button" class="chip" data-url="https://httpbin.org/html">httpbin.org/html</button>
+              </div>
+            </div>
+
+            <div class="input-row">
+              <div class="input-wrap">
+                <span class="input-icon" aria-hidden="true">⌘</span>
+                <input
+                  id="urlInput"
+                  name="url"
+                  type="url"
+                  placeholder="https://example.com"
+                  autocomplete="url"
+                  required
+                >
+              </div>
+              <button id="extractBtn" class="btn btn-primary" type="submit">
+                <span class="btn-spinner" id="btnSpinner" hidden></span>
+                <span id="btnText">Extract Data</span>
+              </button>
+            </div>
+
+            <div class="form-options">
+              <label class="checkbox-label">
+                <input type="checkbox" id="forceRefresh">
+                <span>Bypass cache &amp; force fresh extraction</span>
+              </label>
+            </div>
+          </form>
+
+          <div id="statusBanner" class="status-banner status-idle" role="status" aria-live="polite">
+            <span class="status-dot"></span>
+            <span id="statusText">Ready. Enter any public URL to analyze its DOM and generate an API.</span>
+          </div>
+        </div>
+
+        <!-- Generated API Endpoint Card -->
+        <div class="glass-card endpoint-card animate-in" id="endpointCard" hidden>
+          <div class="card-header">
+            <h2>Dynamic API Endpoint</h2>
+            <span class="status-pill" id="resultStatusPill">success</span>
+          </div>
+          <div class="endpoint-box">
+            <span class="http-method">GET</span>
+            <code id="apiEndpointUrl" class="endpoint-url"></code>
+            <div class="endpoint-actions">
+              <button id="copyApiBtn" class="btn btn-glass btn-sm" type="button">Copy URL</button>
+              <a id="openApiLink" class="btn btn-glass btn-sm" href="#" target="_blank" rel="noopener noreferrer">Open ↗</a>
+            </div>
+          </div>
+          <div class="meta-strip" id="metaStrip"></div>
+        </div>
+
+        <!-- Extracted Data Preview & JSON Viewer -->
+        <div class="glass-card results-card animate-in" id="resultsCard" hidden>
+          <div class="card-header">
+            <div class="tabs" role="tablist">
+              <button class="tab active" data-tab="preview" type="button">Preview</button>
+              <button class="tab" data-tab="json" type="button">JSON</button>
+            </div>
+            <button id="copyJsonBtn" class="btn btn-glass btn-sm" type="button">Copy JSON</button>
+          </div>
+
+          <div id="previewPane" class="tab-pane active">
+            <div class="summary-block">
+              <h3 id="previewTitle">—</h3>
+              <p id="previewDesc" class="muted">—</p>
+            </div>
+
+            <div class="metrics-grid" id="metricsGrid"></div>
+
+            <div class="preview-sections">
+              <details open class="preview-details">
+                <summary>Headings <span class="count-pill" id="headingsCount">0</span></summary>
+                <ul id="headingsList" class="clean-list"></ul>
+              </details>
+              <details class="preview-details">
+                <summary>Paragraphs <span class="count-pill" id="paragraphsCount">0</span></summary>
+                <div id="paragraphsList" class="paragraphs-list"></div>
+              </details>
+              <details class="preview-details">
+                <summary>Links <span class="count-pill" id="linksCount">0</span></summary>
+                <ul id="linksList" class="clean-list"></ul>
+              </details>
+              <details class="preview-details">
+                <summary>Images <span class="count-pill" id="imagesCount">0</span></summary>
+                <ul id="imagesList" class="clean-list"></ul>
+              </details>
+              <details class="preview-details">
+                <summary>Tables <span class="count-pill" id="tablesCount">0</span></summary>
+                <div id="tablesList" class="tables-list"></div>
+              </details>
+            </div>
+          </div>
+
+          <div id="jsonPane" class="tab-pane" hidden>
+            <pre class="json-viewer"><code id="jsonOutput"></code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- History Sidebar -->
+      <aside class="history-col">
+        <div class="glass-card history-card animate-in">
+          <div class="card-header">
+            <h2>History</h2>
+            <button id="refreshHistoryBtn" class="btn btn-glass btn-sm" type="button">Refresh</button>
+          </div>
+          <div id="historyList" class="history-list">
+            <p class="muted empty-state">No extractions yet.</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="{% static 'js/dashboard.js' %}"></script>
+</body>
+</html>
