@@ -1,6 +1,7 @@
 """Django REST Framework views and dashboard view for Dynamic API Engine."""
 
 from django.shortcuts import render
+from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -21,6 +22,7 @@ def get_started_view(request):
     return render(request, 'get_started.html')
 
 
+@ensure_csrf_cookie
 def dashboard_view(request):
     """Render the interactive Dynamic API Engine dashboard."""
     return render(request, 'dashboard.html')

@@ -76,112 +76,113 @@ def fetch_rendered_page(url: str) -> BrowserFetchResult:
                     '--disable-extensions',
                 ],
             )
-            context = browser.new_context(
-                user_agent=user_agent,
-                java_script_enabled=True,
-                ignore_https_errors=False,
-                viewport={'width': 1280, 'height': 800},
-            )
-            page = context.new_page()
-            page.set_default_timeout(timeout_ms)
+            try:
+                context = browser.new_context(
+                    user_agent=user_agent,
+                    java_script_enabled=True,
+                    ignore_https_errors=False,
+                    viewport={'width': 1280, 'height': 800},
+                )
+                page = context.new_page()
+                page.set_default_timeout(timeout_ms)
 
-            def handle_route(route) -> None:
-                req = route.request
-                if req.resource_type in ('media', 'font'):
-                    route.abort()
-                    return
-                if req.is_navigation_request() and req.url.startswith(('http://', 'https://')):
-                    try:
-                        validate_public_host(req.url, resolve_dns=True)
-                    except SSRFBlockedError:
-                        logger.warning('Blocked navigation/redirect to non-public host: %s', req.url)
+                def handle_route(route) -> None:
+                    req = route.request
+                    if req.resource_type in ('media', 'font'):
                         route.abort()
                         return
-                route.continue_()
+                    if req.is_navigation_request() and req.url.startswith(('http://', 'https://')):
+                        try:
+                            validate_public_host(req.url, resolve_dns=True)
+                        except SSRFBlockedError:
+                            logger.warning('Blocked navigation/redirect to non-public host: %s', req.url)
+                            route.abort()
+                            return
+                    route.continue_()
 
-            page.route('**/*', handle_route)
+                page.route('**/*', handle_route)
 
-            try:
-                response = page.goto(url, wait_until='domcontentloaded', timeout=timeout_ms)
-            except PlaywrightTimeoutError as exc:
-                raise FetchTimeoutError(
-                    f'Timed out after {timeout_ms}ms while loading "{url}".'
-                ) from exc
-            except PlaywrightError as exc:
-                msg = str(exc)
-                if 'ERR_FAILED' in msg or 'ERR_ABORTED' in msg:
-                    raise SSRFBlockedError(
-                        'Navigation was blocked because it targeted a restricted or unreachable host.'
+                try:
+                    response = page.goto(url, wait_until='domcontentloaded', timeout=timeout_ms)
+                except PlaywrightTimeoutError as exc:
+                    raise FetchTimeoutError(
+                        f'Timed out after {timeout_ms}ms while loading "{url}".'
                     ) from exc
-                raise FetchFailedError(f'Browser navigation failed: {msg}') from exc
+                except PlaywrightError as exc:
+                    msg = str(exc)
+                    if 'ERR_FAILED' in msg or 'ERR_ABORTED' in msg:
+                        raise SSRFBlockedError(
+                            'Navigation was blocked because it targeted a restricted or unreachable host.'
+                        ) from exc
+                    raise FetchFailedError(f'Browser navigation failed: {msg}') from exc
 
-            if response is None:
-                raise FetchFailedError(f'No HTTP response received from "{url}".')
+                if response is None:
+                    raise FetchFailedError(f'No HTTP response received from "{url}".')
 
-            status_code = response.status
-            headers = {k.lower(): v for k, v in response.headers.items()}
-            content_type = headers.get('content-type', '')
+                status_code = response.status
+                headers = {k.lower(): v for k, v in response.headers.items()}
+                content_type = headers.get('content-type', '')
 
-            if content_type and not any(
-                ct in content_type.lower() for ct in ('text/html', 'application/xhtml+xml')
-            ):
-                raise UnsupportedContentError(
-                    f'Unsupported content type "{content_type}". Only HTML pages are supported.'
+                if content_type and not any(
+                    ct in content_type.lower() for ct in ('text/html', 'application/xhtml+xml')
+                ):
+                    raise UnsupportedContentError(
+                        f'Unsupported content type "{content_type}". Only HTML pages are supported.'
+                    )
+
+                # Allow dynamic JS content to settle briefly without failing on long-polling sockets.
+                try:
+                    page.wait_for_load_state('networkidle', timeout=min(5000, timeout_ms))
+                except PlaywrightTimeoutError:
+                    logger.debug('networkidle wait timed out for %s; proceeding with DOM.', url)
+
+                final_url = page.url
+                if final_url.startswith(('http://', 'https://')):
+                    validate_public_host(final_url, resolve_dns=True)
+
+                html = page.content()
+                if len(html.encode('utf-8')) > max_bytes:
+                    raise UnsupportedContentError(
+                        f'Page HTML exceeds maximum allowed size ({max_bytes} bytes).'
+                    )
+
+                title_lower = (page.title() or '').lower()
+                gate_reason = _detect_access_gate(status_code, html.lower()[:15000], title_lower)
+                if gate_reason:
+                    raise AccessRestrictedError(gate_reason)
+
+                if status_code >= 400:
+                    raise FetchFailedError(
+                        f'Target website returned HTTP status {status_code}.'
+                    )
+
+                dom_telemetry = page.evaluate(
+                    """() => {
+                        const mainEl = document.querySelector('main, article, [role="main"]');
+                        return {
+                            has_main_landmark: Boolean(mainEl),
+                            heading_count: document.querySelectorAll('h1,h2,h3,h4,h5,h6').length,
+                            paragraph_count: document.querySelectorAll('p').length,
+                            link_count: document.querySelectorAll('a[href]').length,
+                            image_count: document.querySelectorAll('img').length,
+                            table_count: document.querySelectorAll('table').length,
+                            script_count: document.querySelectorAll('script').length,
+                            rendered_text_length: (document.body?.innerText || '').trim().length,
+                            document_lang: document.documentElement?.lang || null
+                        };
+                    }"""
                 )
 
-            # Allow dynamic JS content to settle briefly without failing on long-polling sockets.
-            try:
-                page.wait_for_load_state('networkidle', timeout=min(5000, timeout_ms))
-            except PlaywrightTimeoutError:
-                logger.debug('networkidle wait timed out for %s; proceeding with DOM.', url)
-
-            final_url = page.url
-            if final_url.startswith(('http://', 'https://')):
-                validate_public_host(final_url, resolve_dns=True)
-
-            html = page.content()
-            if len(html.encode('utf-8')) > max_bytes:
-                raise UnsupportedContentError(
-                    f'Page HTML exceeds maximum allowed size ({max_bytes} bytes).'
+                return BrowserFetchResult(
+                    requested_url=url,
+                    final_url=final_url,
+                    status_code=status_code,
+                    content_type=content_type,
+                    html=html,
+                    dom_telemetry=dom_telemetry or {},
                 )
-
-            title_lower = (page.title() or '').lower()
-            gate_reason = _detect_access_gate(status_code, html.lower()[:15000], title_lower)
-            if gate_reason:
-                raise AccessRestrictedError(gate_reason)
-
-            if status_code >= 400:
-                raise FetchFailedError(
-                    f'Target website returned HTTP status {status_code}.'
-                )
-
-            dom_telemetry = page.evaluate(
-                """() => {
-                    const mainEl = document.querySelector('main, article, [role="main"]');
-                    return {
-                        has_main_landmark: Boolean(mainEl),
-                        heading_count: document.querySelectorAll('h1,h2,h3,h4,h5,h6').length,
-                        paragraph_count: document.querySelectorAll('p').length,
-                        link_count: document.querySelectorAll('a[href]').length,
-                        image_count: document.querySelectorAll('img').length,
-                        table_count: document.querySelectorAll('table').length,
-                        script_count: document.querySelectorAll('script').length,
-                        rendered_text_length: (document.body?.innerText || '').trim().length,
-                        document_lang: document.documentElement?.lang || null
-                    };
-                }"""
-            )
-
-            browser.close()
-
-            return BrowserFetchResult(
-                requested_url=url,
-                final_url=final_url,
-                status_code=status_code,
-                content_type=content_type,
-                html=html,
-                dom_telemetry=dom_telemetry or {},
-            )
+            finally:
+                browser.close()
     except (
         AccessRestrictedError,
         FetchFailedError,

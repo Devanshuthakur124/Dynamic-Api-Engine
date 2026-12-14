@@ -99,6 +99,18 @@
       .replace(/>/g, '&gt;');
   }
 
+  function getCookie(name) {
+    const prefix = `${name}=`;
+    const parts = document.cookie ? document.cookie.split(';') : [];
+    for (const part of parts) {
+      const trimmed = part.trim();
+      if (trimmed.startsWith(prefix)) {
+        return decodeURIComponent(trimmed.slice(prefix.length));
+      }
+    }
+    return '';
+  }
+
   function syntaxHighlightJson(obj) {
     const json = escapeHtml(JSON.stringify(obj, null, 2));
     return json.replace(
@@ -264,7 +276,12 @@
 
   async function deleteExtraction(id) {
     try {
-      const resp = await fetch(`/api/extractions/${id}/`, { method: 'DELETE' });
+      const csrfToken = getCookie('csrftoken');
+      const headers = csrfToken ? { 'X-CSRFToken': csrfToken } : {};
+      const resp = await fetch(`/api/extractions/${id}/`, {
+        method: 'DELETE',
+        headers,
+      });
       if (resp.ok) {
         if (currentPayload && currentPayload.id === id) {
           endpointCard.hidden = true;
@@ -291,9 +308,14 @@
     setStatus('processing', 'Validating URL, navigating with Playwright, and analyzing DOM...');
 
     try {
+      const csrfToken = getCookie('csrftoken');
+      const headers = { 'Content-Type': 'application/json' };
+      if (csrfToken) {
+        headers['X-CSRFToken'] = csrfToken;
+      }
       const resp = await fetch('/api/extract/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           url,
           force_refresh: forceRefresh.checked,

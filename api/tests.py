@@ -44,6 +44,7 @@ class DynamicAPIEngineTests(TestCase):
         self.assertContains(dash_resp, 'Dynamic API Engine')
         self.assertContains(dash_resp, 'glass-card')
         self.assertContains(dash_resp, 'logo.jpg')
+        self.assertIn('csrftoken', dash_resp.cookies)
 
     def test_ssrf_url_is_blocked_at_api_boundary(self):
         resp = self.client.post(
