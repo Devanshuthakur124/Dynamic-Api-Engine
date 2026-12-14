@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
+import os
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from django.conf import settings
@@ -59,11 +61,21 @@ def _detect_access_gate(status_code: int, html_lower: str, title_lower: str) -> 
     return None
 
 
+def _configure_browser_env() -> None:
+    """Point Playwright to a project-local browser cache when present (e.g. Render builds)."""
+    if os.environ.get('PLAYWRIGHT_BROWSERS_PATH'):
+        return
+    local_browsers = Path(settings.BASE_DIR) / '.playwright-browsers'
+    if local_browsers.is_dir():
+        os.environ['PLAYWRIGHT_BROWSERS_PATH'] = str(local_browsers)
+
+
 def fetch_rendered_page(url: str) -> BrowserFetchResult:
     """Navigate to ``url`` using headless Chromium and return rendered HTML + DOM metrics."""
     timeout_ms = getattr(settings, 'EXTRACTOR_TIMEOUT_MS', 20000)
     max_bytes = getattr(settings, 'EXTRACTOR_MAX_CONTENT_BYTES', 5 * 1024 * 1024)
     user_agent = getattr(settings, 'EXTRACTOR_USER_AGENT', 'DynamicAPIEngine/1.0')
+    _configure_browser_env()
 
     try:
         with sync_playwright() as p:

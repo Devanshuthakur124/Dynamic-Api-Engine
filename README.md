@@ -152,3 +152,13 @@ d:\Api Engine\
 ```powershell
 python manage.py test
 ```
+
+---
+
+## Deploying on Render
+
+Playwright requires Chromium binaries **and** Linux system shared libraries (`libnss3`, `libgbm1`, etc.), which Render's native Python runtime cannot install via `apt-get`. Deploy using the included `Dockerfile`:
+
+1. Create or update your Render Web Service with **Runtime: Docker** (Render will use [Dockerfile](Dockerfile) automatically).
+2. Set environment variables as needed (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, etc.).
+3. Deploy — the Docker build installs `requirements.txt`, `playwright install --with-deps chromium --only-shell`, and static assets via WhiteNoise, and the container starts with `migrate` + `gunicorn`.

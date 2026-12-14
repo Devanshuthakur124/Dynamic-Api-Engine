@@ -1,0 +1,12 @@
+.git
+.gitignore
+.venv
+venv
+env
+__pycache__
+*.py[cod]
+db.sqlite3
+db.sqlite3-journal
+.env
+staticfiles
+.playwright-browsers

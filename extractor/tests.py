@@ -1,10 +1,14 @@
 """Unit tests for URL validation, SSRF protection, and HTML DOM parsing."""
 
+import os
+import tempfile
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
 
 from agents.adapter import PlaywrightDOMAgentAdapter, get_agent_adapter
+from extractor.browser import _configure_browser_env
 from extractor.exceptions import InvalidURLError, RobotsDisallowedError, SSRFBlockedError
 from extractor.parser import parse_html_content
 from extractor.validators import check_robots_txt, normalize_url, validate_public_host
@@ -107,3 +111,23 @@ class AgentAdapterTests(SimpleTestCase):
     def test_defaults_to_playwright_fallback_when_unconfigured(self):
         adapter = get_agent_adapter()
         self.assertIsInstance(adapter, PlaywrightDOMAgentAdapter)
+
+
+class BrowserEnvConfigTests(SimpleTestCase):
+    def test_configure_browser_env_uses_local_dir_when_present(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            browsers_dir = Path(tmp) / '.playwright-browsers'
+            browsers_dir.mkdir()
+            with override_settings(BASE_DIR=Path(tmp)):
+                with patch.dict(os.environ, {}, clear=False):
+                    os.environ.pop('PLAYWRIGHT_BROWSERS_PATH', None)
+                    _configure_browser_env()
+                    self.assertEqual(os.environ.get('PLAYWRIGHT_BROWSERS_PATH'), str(browsers_dir))
+
+    def test_configure_browser_env_preserves_explicit_env_var(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / '.playwright-browsers').mkdir()
+            with override_settings(BASE_DIR=Path(tmp)):
+                with patch.dict(os.environ, {'PLAYWRIGHT_BROWSERS_PATH': '/ms-playwright'}, clear=False):
+                    _configure_browser_env()
+                    self.assertEqual(os.environ.get('PLAYWRIGHT_BROWSERS_PATH'), '/ms-playwright')
